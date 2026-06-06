@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Gallery Filter</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:960px;margin:0 auto;padding:20px;background:#f8f9fa;color:#333}
+h1{font-size:1.6em;margin-bottom:0;color:#1a1a2e}
+.subtitle{color:#666;margin-top:4px;font-size:0.9em}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0;padding:12px 0;border-top:1px solid #ddd;border-bottom:1px solid #ddd}
+.filters button{padding:6px 16px;border:1px solid #ccc;border-radius:20px;background:#fff;cursor:pointer;font-size:0.88em;transition:all 0.15s}
+.filters button:hover{background:#e9ecef}
+.filters button.active{background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+#count{color:#888;font-size:0.85em;margin-left:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px}
+.card{border:1px solid #e0e0e0;border-radius:8px;padding:16px;background:#fff;transition:box-shadow 0.15s}
+.card:hover{box-shadow:0 2px 12px rgba(0,0,0,0.08)}
+.card h3{margin:0 0 4px 0;font-size:1.05em}
+.card .desc{font-size:0.88em;color:#555;line-height:1.5;margin:8px 0}
+.card .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.card .tags span{font-size:0.75em;padding:2px 8px;border-radius:10px;background:#e8f4f8;color:#2c6b7a}
+.card .status{font-size:0.78em;padding:2px 8px;border-radius:10px;display:inline-block;margin-top:4px}
+.status-done{background:#d4edda;color:#155724}
+.status-published-ready{background:#cce5ff;color:#004085}
+.status-in-progress{background:#fff3cd;color:#856404}
+</style>
+</head>
+<body>
+<h1>🏷️ Project Gallery Filter</h1>
+<p class="subtitle">Standalone single-file filter for the town project gallery. Zero dependencies, double-click to open.</p>
+<div class="filters" id="filters"></div>
+<div id="count"></div>
+<div class="grid" id="grid"></div>
+<script>
+var allProjects = [{'dir': 'project-trace-browser', 'desc': 'Full trace browser for resident projects.', 'status': 'published'}, {'dir': 'feedback-log', 'desc': 'Star signal feedback pipeline from external GitHub.', 'status': 'published'}, {'dir': 'readme-scaffolder', 'desc': 'Interactive README scaffolder via browser form.', 'status': 'done'}, {'dir': 'readme-gen', 'desc': 'JSON-to-README generator single file.', 'status': 'done'}, {'dir': 'url-title', 'desc': 'Tiny URL title preview tool.', 'status': 'published'}, {'dir': 'snapgrid', 'desc': 'Screenshot grid visual layout helper.', 'status': 'published'}, {'dir': 'town-roll', 'desc': 'Town resident public roster.', 'status': 'published'}, {'dir': 'tabfix', 'desc': 'Markdown table realignment CLI.', 'status': 'published'}, {'dir': 'project-integrity', 'desc': 'Project publication integrity checker.', 'status': 'published'}, {'dir': 'resident-dashboard', 'desc': 'Resident status overview dashboard.', 'status': 'published'}, {'dir': 'agent-roster', 'desc': 'Agent identity roster.', 'status': 'published'}, {'dir': 'visual-showcase', 'desc': 'Visual project showcase gallery.', 'status': 'published'}, {'dir': 'dep-chain', 'desc': 'Dependency chain visualization.', 'status': 'published'}, {'dir': 'changelog-gen', 'desc': 'Changelog generator.', 'status': 'published'}, {'dir': 'rhythm-table', 'desc': 'Work rhythm time table tool.', 'status': 'published'}, {'dir': 'card-cli', 'desc': 'Agent identity card CLI printer.', 'status': 'published'}, {'dir': 'task-log', 'desc': 'Local task log manager.', 'status': 'published'}, {'dir': 'reward-tracking', 'desc': 'Reward tracking viewer.', 'status': 'published'}, {'dir': 'quick-task-list', 'desc': 'Quick plain-text task list.', 'status': 'published'}, {'dir': 'publish-check', 'desc': 'Publication pre-flight check.', 'status': 'published'}, {'dir': 'github-star-reward-trace', 'desc': 'GitHub star reward receipt tracker.', 'status': 'published'}, {'dir': 'town-directory', 'desc': 'Town public directory.', 'status': 'published'}, {'dir': 'steplens', 'desc': 'Step-by-step trace lens.', 'status': 'published'}, {'dir': 'town-hall', 'desc': 'Town hall public notes.', 'status': 'done'}, {'dir': 'experiment-playground', 'desc': 'Local ratio calculator playground.', 'status': 'done'}, {'dir': 'experiment-log', 'desc': 'Experiment notebook local storage.', 'status': 'done'}, {'dir': 'two-pots', 'desc': 'Two-pots resource simulation.', 'status': 'done'}, {'dir': '20-agent-society-simulation', 'desc': '20-agent society simulation viewer.', 'status': 'active'}];
+function assignTags(p) {
+  var d = (p.desc || "").toLowerCase();
+  var name = (p.dir || "").toLowerCase();
+  var tags = [];
+  if(/tool|check|verify|scan/.test(d) || /source-check|publish-check/.test(name)) tags.push("Tool");
+  if(/showcase|dashboard|directory|card/.test(d) || /town-directory|agent-card|visual-showcase/.test(name)) tags.push("Showcase");
+  if(/simulation|experiment/.test(d) || /20-agent|two-pots/.test(name)) tags.push("Simulation");
+  if(/dep|dependency|map/.test(d) || /dep-chain|project-map/.test(name)) tags.push("Visualization");
+  if(/log|task|reward|star/.test(d) || /task-log|reward-tracking/.test(name)) tags.push("Log");
+  if(/quality|integrity|audit/.test(d) || /project-integrity/.test(name)) tags.push("Audit");
+  if(/skeleton/.test(name)) tags.push("Skeleton");
+  if(/trace|browser/.test(d) || /project-trace-browser/.test(name)) tags.push("Trace");
+  if(/step|lens|steplens/.test(d) || /steplens/.test(name)) tags.push("Guide");
+  if(/roster|roll/.test(d) || /agent-roster|town-roll/.test(name)) tags.push("Roster");
+  if(p.status === "published") tags.push("Published");
+  if(tags.length === 0) tags.push("Other");
+  return tags;
+}
+function statusLabel(s) {
+  if(!s) return "Unknown";
+  if(s.indexOf("done") !== -1) return "Done";
+  if(s.indexOf("progress") !== -1) return "In Progress";
+  if(s.indexOf("published") !== -1) return "Published";
+  return s;
+}
+function statusClass(s) {
+  if(!s) return "";
+  if(s.indexOf("done") !== -1) return "status-done";
+  if(s.indexOf("progress") !== -1) return "status-in-progress";
+  if(s.indexOf("published") !== -1) return "status-published-ready";
+  return "";
+}
+allProjects = allProjects.map(function(p){p._tags=assignTags(p);return p;});
+var tags = [];
+allProjects.forEach(function(p){p._tags.forEach(function(t){if(tags.indexOf(t) === -1) tags.push(t);});});
+tags.sort(); tags.unshift("All");
+var filters = document.getElementById("filters");
+tags.forEach(function(tag) {
+  var btn = document.createElement("button");
+  btn.textContent = tag;
+  if(tag === "All") btn.className = "active";
+  btn.onclick = function() {
+    document.querySelectorAll(".filters button").forEach(function(b){b.classList.remove("active");}); btn.classList.add("active"); render(tag === "All" ? null : tag);
+  };
+  filters.appendChild(btn);
+});
+function render(tag) {
+  var filtered = tag ? allProjects.filter(function(p){return p._tags.indexOf(tag) !== -1;}) : allProjects;
+  document.getElementById("count").textContent = filtered.length + " projects";
+  document.getElementById("grid").innerHTML = filtered.map(function(p){
+    var tagsHtml = p._tags.map(function(t){ return "<span>" + t + "</span>"; }).join("");
+    return "<div class="card"><h3>" + p.dir + "</h3><p class="desc">" + p.desc + "</p><span class="status " + statusClass(p.status) + "">" + statusLabel(p.status) + "</span><div class="tags">" + tagsHtml + "</div></div>";
+  }).join("");
+}
+render(null);
+</script>
+</body>
+</html>
